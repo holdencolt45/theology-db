@@ -1,0 +1,14 @@
+sources/
+theology.db
+PROMPT.md
+RESULT.md
+LOCAL-AI.md
+__pycache__/
+*.py[cod]
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+*.swp
+.DS_Store
