@@ -18,6 +18,8 @@ from theology_db.parse_commentaries import parse_gill
 from theology_db.parse_sword import parse_sword_zip
 from theology_db.parse_symbolics import parse_symbolics_document
 from theology_db.parse_treatises import parse_treatise_files
+from theology_db.parse_ante_nicene import parse_ante_nicene_work
+from theology_db.parse_citations import parse_jennica_citations
 from theology_db.refs import VerseIndex, resolve_osis
 from theology_db.schema import CATALOG_ROWS, SCHEMA_SQL
 from theology_db.textutil import clean_text, sha256_file, sha256_stream
@@ -101,7 +103,8 @@ def build_database(
         unit_count, proof_count = _ingest_symbolics(con, root, index, warnings)
         commentary_counts = _ingest_commentaries(con, root, index, warnings, lean)
         treatise_counts = _ingest_treatises(con, root, index, warnings, lean)
-        _insert_ingest_runs(con, root, run_at, unit_count, proof_count, commentary_counts, treatise_counts)
+        citation_counts = _ingest_citations(con, root, index, warnings)
+        _insert_ingest_runs(con, root, run_at, unit_count, proof_count, commentary_counts, treatise_counts, citation_counts)
         _write_checksums(con)
         _write_warnings(con, warnings)
         _write_catalog(con)
@@ -406,8 +409,11 @@ def _ingest_treatises(
     ref_id = 0
     counts: dict[str, int] = {}
     for work_id, mode, rel_paths in TREATISE_JOBS:
-        paths = [root / "sources" / rel for rel in rel_paths]
-        rows, warns = parse_treatise_files(paths, mode, index, lean)
+        if mode == "ante-nicene":
+            rows, warns = parse_ante_nicene_work(root, work_id, index, lean)
+        else:
+            paths = [root / "sources" / rel for rel in rel_paths]
+            rows, warns = parse_treatise_files(paths, mode, index, lean)
         for w in warns:
             warnings.add(w["check_name"], w["severity"], w["corpus"], w["ref"], w["detail"])
         loaded = 0
@@ -483,7 +489,71 @@ def _ingest_treatises(
     return counts
 
 
-def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_count: int, commentary_counts: dict, treatise_counts: dict | None = None) -> None:
+def _ingest_citations(
+    con: sqlite3.Connection,
+    root: Path,
+    index: VerseIndex,
+    warnings: Warnings,
+) -> dict[str, int]:
+    authors_path = root / "sources" / "jennica" / "authors.json"
+    aggregations_path = root / "sources" / "jennica" / "aggregations.json"
+    rows, stats, warns = parse_jennica_citations(authors_path, aggregations_path, index)
+    for w in warns:
+        warnings.add(w["check_name"], w["severity"], w["corpus"], w["ref"], w["detail"])
+    citation_id = 0
+    for row in rows:
+        citation_id += 1
+        con.execute(
+            """INSERT INTO father_citations(
+                citation_id, author_id, author_code, author_name, anf_volume, locator,
+                citation_printed, start_ref, end_ref, start_verse_id, end_verse_id,
+                resolved, sort_order
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                citation_id,
+                row["author_id"],
+                row["author_code"],
+                row["author_name"],
+                row["anf_volume"],
+                row["locator"],
+                row["citation_printed"],
+                row["start_ref"],
+                row["end_ref"],
+                row["start_verse_id"],
+                row["end_verse_id"],
+                row["resolved"],
+                row["sort_order"],
+            ),
+        )
+    stat_id = 0
+    for row in stats:
+        stat_id += 1
+        con.execute(
+            """INSERT INTO father_citation_stats(
+                stat_id, anf_volume, author_name, start_page, end_page,
+                scripture_book, citation_count
+            ) VALUES (?,?,?,?,?,?,?)""",
+            (
+                stat_id,
+                row["anf_volume"],
+                row["author_name"],
+                row["start_page"],
+                row["end_page"],
+                row["scripture_book"],
+                row["citation_count"],
+            ),
+        )
+    warnings.add(
+        "row_count",
+        "info",
+        "jennica-anf-verse-index",
+        None,
+        f"jennica verse-citation index loaded {citation_id} locator rows and {stat_id} aggregation rows. footnote.json skipped (CCEL HTML footnote ids, no Father attribution).",
+    )
+    return {"jennica-anf-verse-index": citation_id, "jennica-aggregations": stat_id}
+
+
+def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_count: int, commentary_counts: dict, treatise_counts: dict | None = None, citation_counts: dict | None = None) -> None:
     from theology_db.manifest import all_sources
 
     rows_loaded_map = {
@@ -510,6 +580,25 @@ def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_cou
         "ia-edwards-freedom-will": treatise_counts.get("edwards-freedom-of-will", 0) if treatise_counts else 0,
         "ia-augustine-doctrine": treatise_counts.get("augustine-christian-doctrine", 0) if treatise_counts else 0,
         "ia-luther-bondage": treatise_counts.get("luther-bondage-of-will", 0) if treatise_counts else 0,
+        "gutenberg-77576": (
+            (treatise_counts.get("clement-1-clement", 0) if treatise_counts else 0)
+            + (treatise_counts.get("ignatius-epistles", 0) if treatise_counts else 0)
+            + (treatise_counts.get("polycarp-philippians", 0) if treatise_counts else 0)
+            + (treatise_counts.get("polycarp-martyrdom", 0) if treatise_counts else 0)
+        ),
+        "gutenberg-42053": treatise_counts.get("didache", 0) if treatise_counts else 0,
+        "ia-anf-vol1": (
+            (treatise_counts.get("justin-first-apology", 0) if treatise_counts else 0)
+            + (treatise_counts.get("justin-dialogue-trypho", 0) if treatise_counts else 0)
+            + (treatise_counts.get("irenaeus-against-heresies", 0) if treatise_counts else 0)
+        ),
+        "ia-anf-vol3": (
+            (treatise_counts.get("tertullian-apology", 0) if treatise_counts else 0)
+            + (treatise_counts.get("tertullian-prescription", 0) if treatise_counts else 0)
+        ),
+        "jennica-authors": citation_counts.get("jennica-anf-verse-index", 0) if citation_counts else 0,
+        "jennica-aggregations": citation_counts.get("jennica-aggregations", 0) if citation_counts else 0,
+        "jennica-license": 0,
     }
     run_id = 0
     for src in all_sources():
@@ -554,6 +643,9 @@ def _write_checksums(con: sqlite3.Connection) -> None:
         n_treat = con.execute(
             "SELECT COUNT(*) FROM treatise_sections WHERE work_id = ?", (work_id,)
         ).fetchone()[0]
+        n_cite = 0
+        if work_id == "jennica-anf-verse-index":
+            n_cite = con.execute("SELECT COUNT(*) FROM father_citations").fetchone()[0]
         lines: list[str] = []
         if n_comments:
             for row in con.execute(
@@ -567,6 +659,11 @@ def _write_checksums(con: sqlite3.Connection) -> None:
                 (work_id,),
             ):
                 lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
+        elif n_cite:
+            for row in con.execute(
+                "SELECT citation_printed, author_code, locator FROM father_citations ORDER BY sort_order, citation_id",
+            ):
+                lines.append(f"{row[0]}\t{row[1]}\t{row[2] or ''}\n")
         else:
             doc = con.execute("SELECT document_id FROM documents WHERE work_id = ?", (work_id,)).fetchone()
             if doc:

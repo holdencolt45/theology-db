@@ -1,4 +1,4 @@
-# Licenses and attribution — theology.db v2
+# Licenses and attribution — theology.db v2.1
 
 Builder code, schema, tests, and documentation in this repository are
 MIT License, Copyright (c) 2026 Holden Wilson. See `LICENSE`. Git commits
@@ -50,6 +50,12 @@ Edwards Affections | IA treatiseonreligi00edwarich 1821 | 21b58bcffa8609384f4ffc
 Edwards Freedom of Will | IA inquiryintomoder00edwarich 1840 EPUB | a341b5fe69e4d18cacbfa0f645f7dfed55db4b6750d12db8ae22dc945c6a2316 | PD / NOT_IN_COPYRIGHT | PASS
 Augustine Doctrine + Enchiridion | IA onchristiandoctr00dods 1892 EPUB | ba41b9d81fd24f3d1a58ef83abbb08a743d4efa475a6ffcac8e9dbe9f7d7ff36 | PD | PASS
 Luther Bondage of the Will | IA martinlutheronbo00luth Cole 1823 EPUB | acb795fc9991fbbfbd9c4fb5423bb41f95244ea7f109cc6ae6f36f19b9331fcb | PD | PASS
+1 Clement / Ignatius / Polycarp / Martyrdom | Gutenberg 77576 ANCL 1870 | ecd34d9a0ba25db47dcac42d1a287b58e9255fb970853960266cd22d336dce27 | PD (US) | PASS
+Didache Hitchcock-Brown | Gutenberg 42053 | 2a8f41c51db5286e686f0d520c5c5d272a49e9ad940c0d99ee216e8eb89a0550 | PD (US) | PASS
+Justin First Apology, Dialogue, Irenaeus | IA antenicenefathers01robe 1885 OCR | 12cdc519c642b446cb4c6c3ba0bad9a2288687937975df6ca4c8b42aa6d92d84 | PD / NOT_IN_COPYRIGHT | PASS
+Tertullian Apology + Prescription | IA antenicenefather03robeuoft 1885 OCR | 01a0daf55852b98bd3cbc7696521fdc8ea824d60d7f20ec747c9b6197b559795 | PD / NOT_IN_COPYRIGHT | PASS
+jennica verse-citation index authors.json | jennica/jennica.github.io dee6205bf7954ecac6990ce0fa0a585d09940bf9 | a1d7646e91de3719548d491fe16803d467ead3d0b24c15de97bced57b4843200 | MIT | PASS
+jennica aggregations.json | same commit | 11c46ba2a86b88f92f15bea027ce5de63ee1e24fc881e34e2cc40448ac744dc6 | MIT | PASS
 Builder / schema / tests / docs | this repository | — | MIT | PASS
 
 Scripture.db is not ingested. Builds resolve citations against a frozen

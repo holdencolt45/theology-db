@@ -1,4 +1,4 @@
-# theology.db v2
+# theology.db v2.1
 
 A local, deterministic SQLite companion to Scripture.db. It stores historic
 creeds and confessions, proof-text citations, verse-indexed commentaries, and
@@ -7,8 +7,8 @@ attributed by author, work, date, tradition, and license. It does not contain
 Bible verse text.
 
 Builder code is MIT License, Copyright (c) 2026 Holden Wilson. Every ingested
-upstream source is Public Domain, CC0 1.0, or CC Public Domain Mark 1.0. See
-`LICENSE`, `LICENSES.md`, and `NOTICE`.
+upstream source is Public Domain, CC0 1.0, CC Public Domain Mark 1.0, or MIT.
+See `LICENSE`, `LICENSES.md`, and `NOTICE`.
 
 ## Canonical join keys
 
@@ -80,16 +80,33 @@ never as an absolute local path.
    is a pinned build stamp, two builds from the same sources on the **same
    SQLite version** are byte-for-byte identical.
 
-## v2 corpus
+## v2.1 corpus
 
-Preserves 100% of v1.1:
+Preserves 100% of v2 (which preserved v1.1):
 
 - symbolics.dev CC0 creeds, confessions, and catechisms (11 documents)
 - HelloAO John Gill (CC Public Domain Mark 1.0)
 - CrossWire MHC — Matthew Henry (Public Domain)
 - CrossWire CalvinCommentaries — John Calvin (Public Domain)
+- v2 treatises: Calvin Institutes, Spurgeon, Owen, Edwards, Augustine, Luther
 
-Adds (strict PD / CC0 / Public Domain Mark only; no CCEL electronic editions):
+Adds Ante-Nicene Fathers from non-CCEL Public Domain editions, plus an MIT
+verse-citation index:
+
+- Clement of Rome, *1 Clement* (Gutenberg 77576, ANCL 1870)
+- Ignatius of Antioch, genuine shorter *Epistles* (same)
+- Polycarp, *Epistle to the Philippians* and *Martyrdom of Polycarp* (same)
+- *Didache* (Gutenberg 42053, Hitchcock and Brown 1885)
+- Justin Martyr, *First Apology* and *Dialogue with Trypho* (IA ANF vol. I 1885 OCR)
+- Irenaeus, *Against Heresies* (IA ANF vol. I 1885 OCR)
+- Tertullian, *Apology* and *Prescription Against Heretics* (IA ANF vol. III 1885 OCR; Prescription is Montanist era)
+- jennica/jennica.github.io `fathers/bible/authors.json` MIT verse-to-Father index (no CCEL prose; `fathers/schaff/` HTML is not ingested)
+
+Skipped: Athanasius *On the Incarnation* (1891 Robertson IA OCR too noisy);
+jennica `footnote.json` (CCEL HTML footnote ids, no Father attribution);
+jennica `fathers/schaff/` (1999 Wayback scrape of ccel.org/fathers2).
+
+The v2 treatises remain:
 
 - John Calvin, *Institutes of the Christian Religion* (John Allen; Gutenberg 45001+64392)
 - C. H. Spurgeon, *Treasury of David* (CrossWire TDavid, TextSource=archive.spurgeon.org)
@@ -126,6 +143,10 @@ their `.conf` files set `TextSource=CCEL`.
 
     sqlite3 theology.db "SELECT snippet(commentary_fts, 3, '[', ']', '...', 12) FROM commentary_fts WHERE commentary_fts MATCH 'propitiation' LIMIT 5"
 
+    sqlite3 theology.db "SELECT author, work, tradition, license, locator, substr(text,1,200) FROM v_ante_nicene_section WHERE work_id = 'clement-1-clement' LIMIT 3"
+
+    sqlite3 theology.db "SELECT author_name, anf_volume, start_ref, locator FROM v_father_citation WHERE start_ref = 'JHN.1.1' LIMIT 8"
+
 Study join:
 
     sqlite3
@@ -136,6 +157,17 @@ Study join:
     JOIN theology.v_commentary c
       ON s.verse_id BETWEEN c.start_verse_id AND c.end_verse_id
     WHERE s.ref = 'ROM.8.1';
+
+Father citation join:
+
+    sqlite3
+    ATTACH DATABASE 'file:theology.db?mode=ro&immutable=1' AS theology;
+    ATTACH DATABASE 'file:../Scripture-db/Scripture.db?mode=ro&immutable=1' AS Scripture;
+    SELECT s.ref, s.kjv, f.author_name, f.anf_volume, f.locator
+    FROM Scripture.v_verse s
+    JOIN theology.v_father_citation f ON f.start_verse_id = s.verse_id
+    WHERE s.ref = 'JHN.1.1' AND f.resolved = 1
+    LIMIT 20;
 
 `catalog` lists every table and view with example SQL and gotchas.
 

@@ -7,7 +7,7 @@ PRAGMA encoding = 'UTF-8';
 PRAGMA page_size = 4096;
 PRAGMA foreign_keys = ON;
 PRAGMA application_id = 1414028367; -- 'THY1'
-PRAGMA user_version = 3;
+PRAGMA user_version = 4;
 
 CREATE TABLE authors (
     author_id TEXT PRIMARY KEY,
@@ -107,6 +107,32 @@ CREATE TABLE treatise_refs (
     resolved INTEGER NOT NULL
 );
 
+CREATE TABLE father_citations (
+    citation_id INTEGER PRIMARY KEY,
+    author_id TEXT REFERENCES authors(author_id),
+    author_code TEXT NOT NULL,
+    author_name TEXT NOT NULL,
+    anf_volume TEXT,
+    locator TEXT,
+    citation_printed TEXT NOT NULL,
+    start_ref TEXT,
+    end_ref TEXT,
+    start_verse_id INTEGER,
+    end_verse_id INTEGER,
+    resolved INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL
+);
+
+CREATE TABLE father_citation_stats (
+    stat_id INTEGER PRIMARY KEY,
+    anf_volume TEXT NOT NULL,
+    author_name TEXT,
+    start_page INTEGER,
+    end_page INTEGER,
+    scripture_book TEXT,
+    citation_count INTEGER
+);
+
 CREATE TABLE topics (
     topic_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -197,6 +223,10 @@ CREATE INDEX treatise_sections_work ON treatise_sections (work_id, sort_order);
 CREATE INDEX treatise_refs_section ON treatise_refs (section_id);
 CREATE INDEX treatise_refs_start_ref ON treatise_refs (start_ref);
 CREATE INDEX treatise_refs_start_verse ON treatise_refs (start_verse_id);
+CREATE INDEX father_citations_author ON father_citations (author_code, sort_order);
+CREATE INDEX father_citations_start_ref ON father_citations (start_ref);
+CREATE INDEX father_citations_start_verse ON father_citations (start_verse_id);
+CREATE INDEX father_citations_volume ON father_citations (anf_volume);
 
 CREATE VIEW v_works AS
 SELECT
@@ -333,6 +363,47 @@ FROM treatise_refs r
 JOIN treatise_sections s ON s.section_id = r.section_id
 JOIN works w ON w.work_id = s.work_id
 JOIN authors a ON a.author_id = w.author_id;
+
+CREATE VIEW v_father_citation AS
+SELECT
+    c.citation_id,
+    c.author_id,
+    c.author_code,
+    c.author_name,
+    a.name AS author,
+    a.era,
+    a.tradition AS author_tradition,
+    c.anf_volume,
+    c.locator,
+    c.citation_printed,
+    c.start_ref,
+    c.end_ref,
+    c.start_verse_id,
+    c.end_verse_id,
+    c.resolved
+FROM father_citations c
+LEFT JOIN authors a ON a.author_id = c.author_id;
+
+CREATE VIEW v_ante_nicene_section AS
+SELECT
+    s.section_id,
+    s.work_id,
+    w.title AS work,
+    a.name AS author,
+    w.year,
+    w.tradition,
+    w.license,
+    s.unit_kind,
+    s.book_number,
+    s.chapter_number,
+    s.section_number,
+    s.heading,
+    s.locator,
+    s.text
+FROM treatise_sections s
+JOIN works w ON w.work_id = s.work_id
+JOIN authors a ON a.author_id = w.author_id
+WHERE w.tradition LIKE 'Patristic / Ante-Nicene%';
 """
 
 CATALOG_ROWS: list[tuple[str, str, str, str, str, str]] = [
@@ -519,5 +590,37 @@ CATALOG_ROWS: list[tuple[str, str, str, str, str, str]] = [
         "Treatise Scripture citations with author, work, tradition, license, and canonical refs.",
         "ATTACH DATABASE 'file:../Scripture-db/Scripture.db?mode=ro&immutable=1' AS Scripture; SELECT t.author, t.work, t.locator, t.citation_printed, s.ref, s.kjv FROM v_treatise_ref t JOIN Scripture.v_verse s ON s.verse_id = t.start_verse_id WHERE t.start_ref = 'ROM.3.25' LIMIT 10;",
         "Open Scripture.db read-only. ATTACH path is relative to a sibling Scripture-db checkout; substitute the local Scripture.db path.",
+    ),
+    (
+        "father_citations",
+        "table",
+        "patristic",
+        "MIT-licensed verse-to-Father citation index from jennica/jennica.github.io fathers/bible/authors.json. Keys are NT verses; values are ANF volume locators. No CCEL prose is stored. fathers/schaff HTML is not ingested.",
+        "ATTACH DATABASE 'file:../Scripture-db/Scripture.db?mode=ro&immutable=1' AS Scripture; SELECT s.ref, s.kjv, c.author_name, c.author_code, c.anf_volume, c.locator FROM Scripture.verses s JOIN father_citations c ON c.start_verse_id = s.verse_id WHERE s.ref = 'JHN.1.1' LIMIT 20;",
+        "Join start_ref to Scripture.verses.ref or start_verse_id to Scripture.verses.verse_id. locator is a factual index pointer (schaff/ANF-.. path) from the MIT JSON, not a CCEL text excerpt. footnote.json was skipped.",
+    ),
+    (
+        "father_citation_stats",
+        "table",
+        "patristic",
+        "Volume-level citation counts from jennica aggregations.json (author, ANF volume, Scripture book, n).",
+        "SELECT anf_volume, author_name, scripture_book, citation_count FROM father_citation_stats WHERE author_name = 'Justin Martyr' ORDER BY citation_count DESC;",
+        "Summary counts, not verse-level. MIT License.",
+    ),
+    (
+        "v_father_citation",
+        "view",
+        "patristic",
+        "Verse-to-Father citations with optional author table join. Use this to hang Ante-Nicene citations on Scripture.db.",
+        "ATTACH DATABASE 'file:../Scripture-db/Scripture.db?mode=ro&immutable=1' AS Scripture; SELECT s.ref, s.kjv, v.author_name, v.author_tradition, v.anf_volume FROM Scripture.v_verse s JOIN v_father_citation v ON v.start_verse_id = s.verse_id WHERE s.ref = 'ROM.1.17' AND v.resolved = 1 LIMIT 20;",
+        "Open Scripture.db read-only. ATTACH path is relative to a sibling Scripture-db checkout; substitute the local Scripture.db path. Many Fathers in the index have no ingested treatise text in this database.",
+    ),
+    (
+        "v_ante_nicene_section",
+        "view",
+        "patristic",
+        "Treatise sections whose works are tagged Patristic / Ante-Nicene (including Tertullian Prescription, Montanist era).",
+        "SELECT author, work, year, tradition, license, locator, substr(text,1,200) FROM v_ante_nicene_section WHERE work_id = 'clement-1-clement' LIMIT 5;",
+        "Human theological witnesses, not Scripture. Tertullian Prescription is tagged Montanist era. Athanasius On the Incarnation was skipped (1891 IA OCR too noisy).",
     ),
 ]

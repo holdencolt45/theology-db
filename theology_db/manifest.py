@@ -102,6 +102,7 @@ def all_sources() -> list[SourceFile]:
         )
     )
     items.extend(_v2_sources())
+    items.extend(_v21_sources())
     return items
 
 
@@ -306,5 +307,82 @@ def _v2_sources() -> list[SourceFile]:
             sha256="acb795fc9991fbbfbd9c4fb5423bb41f95244ea7f109cc6ae6f36f19b9331fcb",
             domain="treatise",
             notes="Luther Bondage of the Will, Henry Cole 1823 EPUB",
+        ),
+    ]
+
+
+def _v21_sources() -> list[SourceFile]:
+    jennica = "dee6205bf7954ecac6990ce0fa0a585d09940bf9"
+    raw = f"https://raw.githubusercontent.com/jennica/jennica.github.io/{jennica}"
+    return [
+        SourceFile(
+            name="gutenberg-77576",
+            url="https://www.gutenberg.org/cache/epub/77576/pg77576.txt",
+            dest="gutenberg/pg77576.txt",
+            license="Public Domain (US; Project Gutenberg ebook 77576; Ante-Nicene Christian Library vol. I, T. and T. Clark 1870, Roberts and Donaldson; PG header/footer stripped at ingest; not CCEL)",
+            commit="pg-77576",
+            sha256="ecd34d9a0ba25db47dcac42d1a287b58e9255fb970853960266cd22d336dce27",
+            domain="treatise",
+            notes="Apostolic Fathers English: 1 Clement, Ignatius shorter epistles, Polycarp Philippians, Martyrdom of Polycarp",
+        ),
+        SourceFile(
+            name="gutenberg-42053",
+            url="https://www.gutenberg.org/cache/epub/42053/pg42053.txt",
+            dest="gutenberg/pg42053.txt",
+            license="Public Domain (US; Project Gutenberg ebook 42053; Hitchcock and Brown 1885 Didache English from Bryennios; PG header/footer stripped at ingest; not CCEL)",
+            commit="pg-42053",
+            sha256="2a8f41c51db5286e686f0d520c5c5d272a49e9ad940c0d99ee216e8eb89a0550",
+            domain="treatise",
+            notes="Didache English chapters I-XVI only; Greek transcription and editorial notes are not stored as treatise text",
+        ),
+        SourceFile(
+            name="ia-anf-vol1",
+            url="https://archive.org/download/antenicenefathers01robe/antenicenefathers01robe_djvu.txt",
+            dest="ia/antenicenefathers01robe_djvu.txt",
+            license="Public Domain (Internet Archive antenicenefathers01robe, Ante-Nicene Fathers vol. I 1885 Roberts-Donaldson American edition; NOT_IN_COPYRIGHT; original printed book OCR, not CCEL HTML)",
+            commit="ia-antenicenefathers01robe",
+            sha256="12cdc519c642b446cb4c6c3ba0bad9a2288687937975df6ca4c8b42aa6d92d84",
+            domain="treatise",
+            notes="Justin First Apology, Dialogue with Trypho, Irenaeus Against Heresies. Apostolic Fathers in this scan are not re-ingested (Gutenberg 77576 is used instead).",
+        ),
+        SourceFile(
+            name="ia-anf-vol3",
+            url="https://archive.org/download/antenicenefather03robeuoft/antenicenefather03robeuoft_djvu.txt",
+            dest="ia/antenicenefather03robeuoft_djvu.txt",
+            license="Public Domain (Internet Archive antenicenefather03robeuoft, Ante-Nicene Fathers vol. III 1885-1903; NOT_IN_COPYRIGHT; original printed book OCR, not CCEL HTML)",
+            commit="ia-antenicenefather03robeuoft",
+            sha256="01a0daf55852b98bd3cbc7696521fdc8ea824d60d7f20ec747c9b6197b559795",
+            domain="treatise",
+            notes="Tertullian Apology and Prescription Against Heretics only. Remaining Tertullian corpus in vol. III is not ingested.",
+        ),
+        SourceFile(
+            name="jennica-authors",
+            url=f"{raw}/fathers/bible/authors.json",
+            dest="jennica/authors.json",
+            license="MIT License (jennica/jennica.github.io Copyright (c) 2023 jennica)",
+            commit=jennica,
+            sha256="a1d7646e91de3719548d491fe16803d467ead3d0b24c15de97bced57b4843200",
+            domain="index",
+            notes="Verse-to-Father citation index only. Locators name schaff/ANF HTML paths as index keys; those HTML files are not ingested.",
+        ),
+        SourceFile(
+            name="jennica-aggregations",
+            url=f"{raw}/fathers/bible/aggregations.json",
+            dest="jennica/aggregations.json",
+            license="MIT License (jennica/jennica.github.io Copyright (c) 2023 jennica)",
+            commit=jennica,
+            sha256="11c46ba2a86b88f92f15bea027ce5de63ee1e24fc881e34e2cc40448ac744dc6",
+            domain="index",
+            notes="ANF volume citation counts by author and Scripture book. No prose.",
+        ),
+        SourceFile(
+            name="jennica-license",
+            url=f"{raw}/LICENSE",
+            dest="jennica/LICENSE",
+            license="MIT License (jennica/jennica.github.io Copyright (c) 2023 jennica)",
+            commit=jennica,
+            sha256="0130a2afd3c4319657927c6da04ad8f7f71e930e81425001af9b516b9cd7b92e",
+            domain="license",
+            notes="Upstream MIT license text for the citation index",
         ),
     ]

@@ -1,13 +1,13 @@
-# Pinned upstream datasets for theology.db v2
+# Pinned upstream datasets for theology.db v2.1
 
 Every fetch uses an exact URL. Git sources are pinned to a commit SHA.
 Versioned HTTP dumps are pinned by release tag and raw download SHA-256.
 Downloads land in `sources/` (not tracked in git). The builder refuses a
 file whose SHA-256 does not match this list.
 
-v2 ingest is 100% Public Domain / CC0 1.0 / CC Public Domain Mark 1.0
-(builder MIT). No ShareAlike, no NC, no EULA, no missing license, no CCEL
-electronic editions.
+v2.1 ingest is Public Domain / CC0 1.0 / CC Public Domain Mark 1.0 / MIT
+(builder MIT). No ShareAlike, no NC, no EULA, no missing license, no
+restricted electronic-library website editions of the Fathers.
 
 ## Creeds, confessions, and catechisms
 
@@ -107,6 +107,46 @@ URLs: https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt
 - Augustine On Christian Doctrine and Enchiridion (Dods 1892 EPUB)
 - Luther Bondage of the Will (Cole 1823 EPUB; LoC unaware of restrictions)
 
+## Ante-Nicene Fathers (v2.1)
+
+Project Gutenberg 77576 — The writings of the Apostolic Fathers
+  url      https://www.gutenberg.org/cache/epub/77576/pg77576.txt
+  sha256   ecd34d9a0ba25db47dcac42d1a287b58e9255fb970853960266cd22d336dce27
+  license  Public Domain (US)
+  notes    Ante-Nicene Christian Library vol. I, T. and T. Clark 1870,
+           Roberts and Donaldson. Ingested: 1 Clement, Ignatius shorter
+           epistles, Polycarp to the Philippians, Martyrdom of Polycarp.
+
+Project Gutenberg 42053 — Teaching of the Twelve Apostles
+  url      https://www.gutenberg.org/cache/epub/42053/pg42053.txt
+  sha256   2a8f41c51db5286e686f0d520c5c5d272a49e9ad940c0d99ee216e8eb89a0550
+  license  Public Domain (US)
+  notes    Hitchcock and Brown 1885 English from Bryennios. English
+           chapters I-XVI only.
+
+Internet Archive antenicenefathers01robe — ANF vol. I 1885 OCR
+  url      https://archive.org/download/antenicenefathers01robe/antenicenefathers01robe_djvu.txt
+  sha256   12cdc519c642b446cb4c6c3ba0bad9a2288687937975df6ca4c8b42aa6d92d84
+  license  Public Domain / NOT_IN_COPYRIGHT
+  notes    Printed 1885 Roberts-Donaldson American edition OCR (not a
+           website scrape). Ingested: Justin First Apology, Dialogue with
+           Trypho, Irenaeus Against Heresies.
+
+Internet Archive antenicenefather03robeuoft — ANF vol. III OCR
+  url      https://archive.org/download/antenicenefather03robeuoft/antenicenefather03robeuoft_djvu.txt
+  sha256   01a0daf55852b98bd3cbc7696521fdc8ea824d60d7f20ec747c9b6197b559795
+  license  Public Domain / NOT_IN_COPYRIGHT
+  notes    Tertullian Apology and Prescription Against Heretics only.
+
+jennica/jennica.github.io fathers/bible (MIT)
+  commit   dee6205bf7954ecac6990ce0fa0a585d09940bf9
+  authors.json      a1d7646e91de3719548d491fe16803d467ead3d0b24c15de97bced57b4843200
+  aggregations.json 11c46ba2a86b88f92f15bea027ce5de63ee1e24fc881e34e2cc40448ac744dc6
+  LICENSE           0130a2afd3c4319657927c6da04ad8f7f71e930e81425001af9b516b9cd7b92e
+  notes    Verse-to-Father citation index only. Locators name ANF HTML
+           paths as index keys; those HTML files are not ingested.
+           footnote.json skipped. fathers/schaff/ skipped.
+
 ## Scripture.db join target (not ingested)
 
 theology.db does not copy Scripture text. Builds resolve citations against
@@ -120,4 +160,15 @@ Matthew Poole, English Annotations — BibleSupport e-Sword EULA. Not ingested.
 Geneva 1599 marginal notes — CrossWire Geneva Distribution License is null.
 
 CrossWire Institutes, SME, JOMortSin, JOCommGod, JEAffections, JESermons,
-Concord — `.conf` TextSource=CCEL. Not ingested.
+Concord — `.conf` TextSource points at a restricted electronic-library site.
+Not ingested.
+
+Athanasius, On the Incarnation (Archibald Robertson 1891, IA
+stathanasiusonth00athauoft) — skipped: scan OCR is too noisy for a
+clean treatise ingest.
+
+jennica fathers/schaff HTML — 1999 Wayback scrape of ccel.org/fathers2.
+Not ingested.
+
+jennica fathers/bible/footnote.json — maps restricted-site footnote HTML
+ids to verses with no Father attribution. Not ingested.

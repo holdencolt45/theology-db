@@ -38,6 +38,10 @@ HEADING_RE = re.compile(
     r"|THE\s+CREED\b"
     r"|THE\s+LORD'?S\s+PRAYER\b"
     r"|THE\s+SACRAMENT\b"
+    r"|THE\s+EPISTLE\s+OF\s+(?:IGNATIUS|POLYCARP)\b"
+    r"|THE\s+MARTYRDOM\s+OF\s+(?:POLYCARP|IGNATIUS)\b"
+    r"|THE\s+DIDACHE\b"
+    r"|CHAP(?:TER)?\.?\s+[IVXLCDM\d]+\s*:"
     r")(?:[.\-:—\s].*)?$",
     re.I,
 )

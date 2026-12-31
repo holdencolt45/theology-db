@@ -19,6 +19,14 @@ AUTHORS: list[tuple] = [
     ("jonathan-edwards", "Jonathan Edwards", 1703, 1758, "18th century", "reformed/new england", None),
     ("augustine", "Augustine of Hippo", 354, 430, "early church", "catholic/ecumenical", "English translations: Pusey (Confessions), Dods (City of God; On Christian Doctrine / Enchiridion)."),
     ("martin-luther", "Martin Luther", 1483, 1546, "Reformation", "lutheran", None),
+    ("clement-of-rome", "Clement of Rome", None, 99, "1st century", "Patristic / Ante-Nicene", "Traditionally identified with the author of 1 Clement."),
+    ("ignatius-of-antioch", "Ignatius of Antioch", None, 110, "1st-2nd century", "Patristic / Ante-Nicene", "Seven genuine shorter epistles; later Syriac and spurious letters are not ingested."),
+    ("polycarp-of-smyrna", "Polycarp of Smyrna", 69, 155, "2nd century", "Patristic / Ante-Nicene", None),
+    ("didache-author", "Unknown (Didache / Teaching of the Twelve Apostles)", None, None, "1st-2nd century", "Patristic / Ante-Nicene", "Anonymous church-order; English Hitchcock and Brown 1885."),
+    ("justin-martyr", "Justin Martyr", 100, 165, "2nd century", "Patristic / Ante-Nicene", None),
+    ("irenaeus", "Irenaeus of Lyons", 130, 202, "2nd century", "Patristic / Ante-Nicene", None),
+    ("tertullian", "Tertullian", 160, 225, "2nd-3rd century", "Patristic / Ante-Nicene", "Apology is pre-Montanist (~197). Prescription Against Heretics is from the Montanist era (~203)."),
+    ("jennica", "jennica (citation index compiler)", None, None, "21st century", "index", "Compiler of the MIT-licensed Ante-Nicene verse-citation index; not a Church Father."),
 ]
 
 WORKS: list[tuple] = [
@@ -54,6 +62,17 @@ WORKS: list[tuple] = [
     ("luther-small-catechism", "martin-luther", "The Small Catechism", 1529, "lutheran", "Public Domain", "Project Gutenberg 1670, Robert E. Smith translation", "catechism", "en"),
     ("luther-large-catechism", "martin-luther", "The Large Catechism", 1529, "lutheran", "Public Domain", "Project Gutenberg 1722, Bente and Dau (Triglot 1921)", "catechism", "en"),
     ("luther-bondage-of-will", "martin-luther", "The Bondage of the Will", 1525, "lutheran", "Public Domain", "Internet Archive martinlutheronbo00luth (Henry Cole, 1823)", "treatise", "en"),
+    ("clement-1-clement", "clement-of-rome", "The First Epistle of Clement to the Corinthians", 96, "Patristic / Ante-Nicene", "Public Domain", "Project Gutenberg 77576, Ante-Nicene Christian Library vol. I (T. and T. Clark, 1870), Roberts and Donaldson", "treatise", "en"),
+    ("ignatius-epistles", "ignatius-of-antioch", "The Epistles of Ignatius (shorter recension)", 110, "Patristic / Ante-Nicene", "Public Domain", "Project Gutenberg 77576, Ante-Nicene Christian Library vol. I (1870), Roberts and Donaldson", "treatise", "en"),
+    ("polycarp-philippians", "polycarp-of-smyrna", "The Epistle of Polycarp to the Philippians", 135, "Patristic / Ante-Nicene", "Public Domain", "Project Gutenberg 77576, Ante-Nicene Christian Library vol. I (1870), Roberts and Donaldson", "treatise", "en"),
+    ("polycarp-martyrdom", "polycarp-of-smyrna", "The Martyrdom of Polycarp", 156, "Patristic / Ante-Nicene", "Public Domain", "Project Gutenberg 77576, Ante-Nicene Christian Library vol. I (1870), Roberts and Donaldson", "treatise", "en"),
+    ("didache", "didache-author", "The Teaching of the Twelve Apostles (Didache)", 100, "Patristic / Ante-Nicene", "Public Domain", "Project Gutenberg 42053, Hitchcock and Brown 1885 English from Bryennios", "treatise", "en"),
+    ("justin-first-apology", "justin-martyr", "The First Apology", 155, "Patristic / Ante-Nicene", "Public Domain", "Internet Archive antenicenefathers01robe, Ante-Nicene Fathers vol. I (1885 Roberts-Donaldson printed edition OCR)", "treatise", "en"),
+    ("justin-dialogue-trypho", "justin-martyr", "Dialogue with Trypho", 160, "Patristic / Ante-Nicene", "Public Domain", "Internet Archive antenicenefathers01robe, Ante-Nicene Fathers vol. I (1885 Roberts-Donaldson printed edition OCR)", "treatise", "en"),
+    ("irenaeus-against-heresies", "irenaeus", "Against Heresies", 180, "Patristic / Ante-Nicene", "Public Domain", "Internet Archive antenicenefathers01robe, Ante-Nicene Fathers vol. I (1885 Roberts-Donaldson printed edition OCR)", "treatise", "en"),
+    ("tertullian-apology", "tertullian", "The Apology", 197, "Patristic / Ante-Nicene", "Public Domain", "Internet Archive antenicenefather03robeuoft, Ante-Nicene Fathers vol. III (1885 Roberts-Donaldson printed edition OCR)", "treatise", "en"),
+    ("tertullian-prescription", "tertullian", "The Prescription Against Heretics", 203, "Patristic / Ante-Nicene (Montanist era)", "Public Domain", "Internet Archive antenicenefather03robeuoft, Ante-Nicene Fathers vol. III (1885 Roberts-Donaldson printed edition OCR)", "treatise", "en"),
+    ("jennica-anf-verse-index", "jennica", "Ante-Nicene Fathers verse-citation index", 2024, "index", "MIT License", "jennica/jennica.github.io fathers/bible/authors.json (MIT; locators only, no copied prose)", "index", "en"),
 ]
 
 TREATISE_JOBS: list[tuple[str, str, tuple[str, ...]]] = [
@@ -74,6 +93,16 @@ TREATISE_JOBS: list[tuple[str, str, tuple[str, ...]]] = [
     ("luther-small-catechism", "section", ("gutenberg/pg1670.txt",)),
     ("luther-large-catechism", "section", ("gutenberg/pg1722.txt",)),
     ("luther-bondage-of-will", "chapter", ("ia/martinlutheronbo00luth.epub",)),
+    ("clement-1-clement", "ante-nicene", ("gutenberg/pg77576.txt",)),
+    ("ignatius-epistles", "ante-nicene", ("gutenberg/pg77576.txt",)),
+    ("polycarp-philippians", "ante-nicene", ("gutenberg/pg77576.txt",)),
+    ("polycarp-martyrdom", "ante-nicene", ("gutenberg/pg77576.txt",)),
+    ("didache", "ante-nicene", ("gutenberg/pg42053.txt",)),
+    ("justin-first-apology", "ante-nicene", ("ia/antenicenefathers01robe_djvu.txt",)),
+    ("justin-dialogue-trypho", "ante-nicene", ("ia/antenicenefathers01robe_djvu.txt",)),
+    ("irenaeus-against-heresies", "ante-nicene", ("ia/antenicenefathers01robe_djvu.txt",)),
+    ("tertullian-apology", "ante-nicene", ("ia/antenicenefather03robeuoft_djvu.txt",)),
+    ("tertullian-prescription", "ante-nicene", ("ia/antenicenefather03robeuoft_djvu.txt",)),
 ]
 
 DOC_TO_WORK = {

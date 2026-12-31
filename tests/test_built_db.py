@@ -39,6 +39,14 @@ class BuiltDatabaseTests(unittest.TestCase):
             self.assertIn("calvin-institutes", treatises)
             self.assertIn("owen-mortification", treatises)
             self.assertIn("luther-95-theses", treatises)
+            self.assertIn("clement-1-clement", treatises)
+            self.assertIn("didache", treatises)
+            self.assertIn("justin-first-apology", treatises)
+            self.assertIn("irenaeus-against-heresies", treatises)
+            n_cite = con.execute("SELECT COUNT(*) FROM father_citations").fetchone()[0]
+            self.assertGreaterEqual(n_cite, 1000)
+            n_ante = con.execute("SELECT COUNT(*) FROM v_ante_nicene_section").fetchone()[0]
+            self.assertGreaterEqual(n_ante, 20)
             n_fts = con.execute("SELECT COUNT(*) FROM treatise_fts").fetchone()[0]
             n_sec = con.execute("SELECT COUNT(*) FROM treatise_sections").fetchone()[0]
             self.assertEqual(n_fts, n_sec)

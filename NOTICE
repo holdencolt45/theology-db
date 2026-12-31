@@ -1,9 +1,9 @@
-theology.db v2 — third-party notices
-====================================
+theology.db v2.1 — third-party notices
+======================================
 
 This database redistributes only works that are public domain or openly
-licensed (CC0 1.0 / Public Domain / CC Public Domain Mark 1.0). It contains
-no publisher study notes and no modern copyrighted commentary. Builder
+licensed (CC0 1.0 / Public Domain / CC Public Domain Mark 1.0 / MIT). It
+contains no publisher study notes and no modern copyrighted commentary. Builder
 code is MIT License, Copyright (c) 2026 Holden Wilson. See LICENSE and
 LICENSES.md. Project Gutenberg trademarked headers and footers are stripped
 before ingest; remaining ebook text is the public-domain work.
@@ -60,12 +60,40 @@ Large Catechism (Bente and Dau, Gutenberg 1722, Triglot 1921); Bondage of
 the Will (Henry Cole 1823, Internet Archive martinlutheronbo00luth)
   Public Domain.
 
-Deferred (not ingested in v2)
+Clement of Rome, 1 Clement; Ignatius, shorter Epistles; Polycarp, Epistle
+to the Philippians and Martyrdom of Polycarp
+  Public Domain. Project Gutenberg 77576, Ante-Nicene Christian Library
+  vol. I (T. and T. Clark, 1870), Roberts and Donaldson.
+  SHA-256 ecd34d9a0ba25db47dcac42d1a287b58e9255fb970853960266cd22d336dce27.
+
+Didache (Teaching of the Twelve Apostles)
+  Public Domain. Project Gutenberg 42053, Hitchcock and Brown 1885.
+  SHA-256 2a8f41c51db5286e686f0d520c5c5d272a49e9ad940c0d99ee216e8eb89a0550.
+
+Justin Martyr, First Apology and Dialogue with Trypho; Irenaeus, Against
+Heresies
+  Public Domain. Internet Archive antenicenefathers01robe, 1885 printed
+  Roberts-Donaldson OCR.
+  SHA-256 12cdc519c642b446cb4c6c3ba0bad9a2288687937975df6ca4c8b42aa6d92d84.
+
+Tertullian, Apology and Prescription Against Heretics (Montanist era for
+the Prescription)
+  Public Domain. Internet Archive antenicenefather03robeuoft.
+  SHA-256 01a0daf55852b98bd3cbc7696521fdc8ea824d60d7f20ec747c9b6197b559795.
+
+jennica Ante-Nicene verse-citation index (authors.json, aggregations.json)
+  MIT License. Copyright (c) 2023 jennica. Commit
+  dee6205bf7954ecac6990ce0fa0a585d09940bf9. Locators only; no prose excerpts.
+  The fathers/schaff HTML scrape and footnote.json are not redistributed.
+
+Deferred / skipped
   Matthew Poole, English Annotations — no verified electronic grant at
   BibleSupport.
   Geneva 1599 marginal notes — CrossWire Geneva Distribution License is
   null.
-  CrossWire modules whose mods.d conf sets TextSource=CCEL.
+  CrossWire modules whose mods.d conf sets TextSource to a restricted
+  electronic-library site.
+  Athanasius On the Incarnation (Robertson 1891 IA OCR too noisy).
 
 Scripture.db
   Not redistributed here. Join target only. Published file SHA-256

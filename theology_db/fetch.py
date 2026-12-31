@@ -11,7 +11,7 @@ from pathlib import Path
 from theology_db.manifest import SourceFile, all_sources
 from theology_db.textutil import sha256_bytes, sha256_file
 
-USER_AGENT = "theology-db/2.0 (+local research build; stdlib urllib)"
+USER_AGENT = "theology-db/2.1 (+local research build; stdlib urllib)"
 RETRIES = 4
 
 

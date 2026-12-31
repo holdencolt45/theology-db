@@ -18,6 +18,8 @@ TEXT_COLUMNS = {
     "commentaries": ["work_id", "unit_kind", "range_label", "start_ref", "end_ref", "heading", "text"],
     "treatise_sections": ["work_id", "unit_kind", "heading", "locator", "text"],
     "treatise_refs": ["citation_printed", "start_ref", "end_ref"],
+    "father_citations": ["author_id", "author_code", "author_name", "anf_volume", "locator", "citation_printed", "start_ref", "end_ref"],
+    "father_citation_stats": ["anf_volume", "author_name", "scripture_book"],
     "topics": ["topic_id", "name", "source_document_id", "notes"],
     "topic_aliases": ["alias", "topic_id"],
     "catalog": ["name", "kind", "domain", "description", "example_sql", "gotchas"],
@@ -65,6 +67,16 @@ EXPECTED_TREATISES = {
     "luther-small-catechism",
     "luther-large-catechism",
     "luther-bondage-of-will",
+    "clement-1-clement",
+    "ignatius-epistles",
+    "polycarp-philippians",
+    "polycarp-martyrdom",
+    "didache",
+    "justin-first-apology",
+    "justin-dialogue-trypho",
+    "irenaeus-against-heresies",
+    "tertullian-apology",
+    "tertullian-prescription",
 }
 
 
@@ -144,6 +156,12 @@ def _check_required(con: sqlite3.Connection) -> None:
     n_t = con.execute("SELECT COUNT(*) FROM treatise_sections").fetchone()[0]
     if n_tfts != n_t:
         raise VerifyError(f"treatise_fts {n_tfts} != treatise_sections {n_t}")
+    n_cite = con.execute("SELECT COUNT(*) FROM father_citations").fetchone()[0]
+    if n_cite < 1000:
+        raise VerifyError(f"too few father_citations: {n_cite}")
+    n_ante = con.execute("SELECT COUNT(*) FROM v_ante_nicene_section").fetchone()[0]
+    if n_ante < 20:
+        raise VerifyError(f"too few Ante-Nicene treatise sections: {n_ante}")
     n_units = con.execute("SELECT COUNT(*) FROM document_units").fetchone()[0]
     if n_units < 100:
         raise VerifyError(f"too few document units: {n_units}")
@@ -175,6 +193,9 @@ def _check_checksums(con: sqlite3.Connection) -> None:
         n_treat = con.execute(
             "SELECT COUNT(*) FROM treatise_sections WHERE work_id = ?", (work_id,)
         ).fetchone()[0]
+        n_cite = 0
+        if work_id == "jennica-anf-verse-index":
+            n_cite = con.execute("SELECT COUNT(*) FROM father_citations").fetchone()[0]
         lines: list[str] = []
         if n_comments:
             for row in con.execute(
@@ -188,6 +209,11 @@ def _check_checksums(con: sqlite3.Connection) -> None:
                 (work_id,),
             ):
                 lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
+        elif n_cite:
+            for row in con.execute(
+                "SELECT citation_printed, author_code, locator FROM father_citations ORDER BY sort_order, citation_id",
+            ):
+                lines.append(f"{row[0]}\t{row[1]}\t{row[2] or ''}\n")
         else:
             doc = con.execute("SELECT document_id FROM documents WHERE work_id = ?", (work_id,)).fetchone()
             if doc:
@@ -277,6 +303,31 @@ def _check_scripture(con: sqlite3.Connection, scripture_db: Path) -> None:
         ).fetchone()[0]
         if unresolved_treatise:
             raise VerifyError(f"{unresolved_treatise} resolved treatise refs fail Scripture join")
+        unresolved_fathers = con.execute(
+            """
+            SELECT COUNT(*) FROM father_citations c
+            WHERE c.resolved = 1 AND (
+                c.start_verse_id IS NULL
+                OR NOT EXISTS (SELECT 1 FROM Scripture.verses v WHERE v.verse_id = c.start_verse_id)
+                OR (c.start_ref IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM Scripture.verses v WHERE v.ref = c.start_ref
+                ))
+            )
+            """
+        ).fetchone()[0]
+        if unresolved_fathers:
+            raise VerifyError(f"{unresolved_fathers} resolved father_citations fail Scripture join")
+        row_f = con.execute(
+            """
+            SELECT s.ref, c.author_code
+            FROM Scripture.verses s
+            JOIN father_citations c ON c.start_verse_id = s.verse_id
+            WHERE s.ref = 'JHN.1.1'
+            LIMIT 1
+            """
+        ).fetchone()
+        if row_f is None:
+            raise VerifyError("ATTACH join on JHN.1.1 returned no father_citations")
         # ATTACH join smoke test
         row = con.execute(
             """
