@@ -1,12 +1,13 @@
-# Pinned upstream datasets for theology.db v1.1
+# Pinned upstream datasets for theology.db v2
 
 Every fetch uses an exact URL. Git sources are pinned to a commit SHA.
 Versioned HTTP dumps are pinned by release tag and raw download SHA-256.
 Downloads land in `sources/` (not tracked in git). The builder refuses a
 file whose SHA-256 does not match this list.
 
-v1.1 ingest is 100% Public Domain / CC0 1.0 (builder MIT). No ShareAlike,
-no NC, no EULA, no missing license.
+v2 ingest is 100% Public Domain / CC0 1.0 / CC Public Domain Mark 1.0
+(builder MIT). No ShareAlike, no NC, no EULA, no missing license, no CCEL
+electronic editions.
 
 ## Creeds, confessions, and catechisms
 
@@ -18,17 +19,6 @@ symbolics.dev (SVRBC)
   files    apostles.json nicene381.json chalcedon451.json athanasian.json
            lbcf1689.json wcf1646.json wlc.json wsc.json
            belgic1561.json heidelberg.json dort1619.json
-
-Document editions ingested (as identified by the source JSON):
-
-- Apostles' Creed — King's printers' folio, 1662
-- Nicene Creed — King's printers' folio, 1662 (`nicene381`)
-- Chalcedonian Definition — Philip Schaff translation, 1877
-- Athanasian Creed — as printed in An Orthodox Catechism, 1680
-- Second London Baptist Confession — fifth edition, 1720 (`lbcf1689`)
-- Westminster Confession of Faith — third edition, 1647, with Scripture proofs (`wcf1646`)
-- Westminster Larger Catechism and Shorter Catechism — Bostock printing, 1649
-- Belgic Confession, Heidelberg Catechism, Canons of Dort — Reformed Dutch Church English, Constitution 1840
 
 Download SHA-256:
 
@@ -48,72 +38,86 @@ Download SHA-256:
 
 HelloAO Lab Free Use Bible API — John Gill
   url      https://bible.helloao.org/api/c/john-gill/complete.json
-  date     2026-12-17 (HTTP Last-Modified)
   sha256   53adfaa6120408a6563cbdb033581eacc11d390a2950937c98f087c41cd984e2
   license  Public Domain (commentary metadata: CC Public Domain Mark 1.0)
-  work     John Gill, Exposition of the Old and New Testaments
 
 CrossWire SWORD — Matthew Henry Complete Commentary (MHC)
   url      https://crosswire.org/ftpmirror/pub/sword/packages/rawzip/MHC.zip
   sha256   6bcb936873ca144e317805e5c1677940fd86e2403f7c14517752e44f25c8882b
-  version  2.2 (SwordVersionDate 2022-08-29)
-  driver   zCom4 (CompressType=ZIP, BlockType=BOOK, Versification=KJV)
-  license  Public Domain (mods.d/mhc.conf DistributionLicense=Public Domain;
-           CrossWire ModInfo Distribution License = Public Domain;
-           About: Public Domain--Copy Freely)
-  work     Matthew Henry, Commentary on the Whole Bible
-  dest     sources/crosswire/MHC.zip
+  license  Public Domain (DistributionLicense=Public Domain)
 
 CrossWire SWORD — CalvinCommentaries
   url      https://crosswire.org/ftpmirror/pub/sword/packages/rawzip/CalvinCommentaries.zip
   sha256   df66fc8c03537499ad006d069481d2c95b600887cdbd6ce75ec5d264b573192a
-  version  1.1 (SwordVersionDate 2022-08-01)
-  driver   zCom (CompressType=ZIP, BlockType=BOOK, Versification=KJV)
-  license  Public Domain (mods.d/calvincommentaries.conf DistributionLicense=Public Domain;
-           CrossWire ModInfo Distribution License = Public Domain)
-  work     John Calvin, Commentaries (Calvin Translation Society English)
-  dest     sources/crosswire/CalvinCommentaries.zip
+  license  Public Domain (DistributionLicense=Public Domain)
   notes    Direct CrossWire module only. Not CCEL ThML. Not HelloAO john-calvin.
 
-### CalvinCommentaries coverage (logged, not filled)
+CrossWire SWORD — TDavid (Spurgeon Treasury of David)
+  url      https://crosswire.org/ftpmirror/pub/sword/packages/rawzip/TDavid.zip
+  sha256   d0081cba094f399ceb95f372e13068a4d76814de4529bc6794eab0f2ed6e89cc
+  version  2.1 (SwordVersionDate 2022-06-05)
+  driver   zCom4
+  license  Public Domain (DistributionLicense=Public Domain;
+           TextSource=http://archive.spurgeon.org/treasury/ ; not CCEL)
+  dest     sources/crosswire/TDavid.zip
 
-The SWORD module lists commentary on many books but is **chapter-only**
-(not verse-by-verse) for these books (the five groups named in the v1.1
-gate: Psalms, Zechariah, Malachi, 1–2 Timothy, Titus):
+## Treatises (Project Gutenberg, PG headers/footers stripped at ingest)
 
-    Psalms
-    Zechariah
-    Malachi
-    1 Timothy
-    2 Timothy
-    Titus
+    fe86f80e1fa16056f7757a255e2d568cae69f7a5003cae44d8e5bdb45d834ff1  pg45001.txt
+    86e4b01116810953f2021ab10bebc9ad7d0ea2b55ac968045d68144f4c9a7f56  pg64392.txt
+    ef3fa6267968c875def9091a1882d14b525a85bbf6996a3e2f130a775b2e22d2  pg3296.txt
+    edb5dbcb5363073aa8392f40ebc9696ed566dc7e4143bce23440cff1f411b1c2  pg274.txt
+    a1f3497a3e9a6a3024be1419fd588098d0949db9b966108f86750ae04eefd09f  pg1722.txt
+    2fe33092a3cdad3504c5f2b3f4245e92145c36338a7189af4cca5d48b8e33fb8  pg1670.txt
+    39f34350045b3d857222e9352a6075272236515ad77eb97769ae46e6fadf9bfa  pg34632.txt
+    2e1c6430dac8bfa81d1a43100bc3bd22a555faa3923acf3bc77b18024788c1c0  pg45304.txt
+    e7b77de3ce08fb02cced961afda581e88975186cf922fd265d0d3b6fe3685557  pg45305.txt
 
-Those books are written to `verification_warnings` with check_name
-`calvin_chapter_only`. Books Calvin never commented, or that this module
-omits (for example Judges through Song of Solomon, Acts, Revelation), are
-logged as `coverage_gap`. v1.1 does not backfill those holes from CCEL or
-HelloAO.
+- 45001 + 64392 Calvin Institutes, John Allen translation
+- 3296 Augustine Confessions, E. B. Pusey
+- 45304 + 45305 Augustine City of God, Marcus Dods
+- 274 Luther 95 Theses
+- 1670 Luther Small Catechism, Robert E. Smith (Gutenberg US PD ebook)
+- 1722 Luther Large Catechism, Bente and Dau (Triglot 1921)
+- 34632 Edwards Selected Sermons (includes Sinners in the Hands of an Angry God)
+
+URLs: https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt
+
+## Treatises (Internet Archive)
+
+    01399daca6c69762f8d976f7e9f9d2b0aaec2e10e5283f85fa8dcc874e126246  allofgraceearnes00spur_0.epub
+    8961ad2fa52aad626a53d45e629d5516389a91d2049c0cc68234ea806bbdbfaa  lecturestomystu00spurgoog_djvu.txt
+    4cab3c72230969f3e77b8abecb3f02a15254d6898b441d8ca994c09ec6bec2eb  owen-mortification-1668-clean_djvu.txt
+    c55fe08a279b1b69380462e2419b9788733228ade598e8984e00f243f25fd15a  owen-of-temptation-1658-tcp-readable-a4_djvu.txt
+    dc6b468236f59dfaed150a4381aab8918e8faacc0e2affa214ecb4c9fa52d83f  deathofdeathinde00owen_2_djvu.txt
+    0e9e540a84bb64802ed635f0cf649a0bb1197564a8e9331cd4ebc08eb4fb7e34  communionwithgo00owengoog_djvu.txt
+    21b58bcffa8609384f4ffc0200ae0e34087a0348633bda1509a55ef33e95ea06  treatiseonreligi00edwarich_djvu.txt
+    a341b5fe69e4d18cacbfa0f645f7dfed55db4b6750d12db8ae22dc945c6a2316  inquiryintomoder00edwarich.epub
+    ba41b9d81fd24f3d1a58ef83abbb08a743d4efa475a6ffcac8e9dbe9f7d7ff36  onchristiandoctr00dods.epub
+    acb795fc9991fbbfbd9c4fb5423bb41f95244ea7f109cc6ae6f36f19b9331fcb  martinlutheronbo00luth.epub
+
+- Spurgeon All of Grace (1895 EPUB)
+- Spurgeon Lectures to My Students (1877 OCR; NOT_IN_COPYRIGHT)
+- Owen Mortification (CC Public Domain Mark 1.0)
+- Owen Of Temptation (CC Public Domain Mark 1.0)
+- Owen Death of Death (1827 OCR)
+- Owen Communion with God (1763 OCR; NOT_IN_COPYRIGHT)
+- Edwards Religious Affections (1821 OCR; NOT_IN_COPYRIGHT)
+- Edwards Freedom of the Will (1840 EPUB; NOT_IN_COPYRIGHT)
+- Augustine On Christian Doctrine and Enchiridion (Dods 1892 EPUB)
+- Luther Bondage of the Will (Cole 1823 EPUB; LoC unaware of restrictions)
 
 ## Scripture.db join target (not ingested)
 
 theology.db does not copy Scripture text. Builds resolve citations against
 a frozen read-only Scripture.db (SHA-256
 `41b11e8842cba6af5e262a8028a5ec97aa2d8571b1c24d53c4613a3f9dec072a`).
-Canonical keys:
-
-    commentaries.start_ref / proof_texts.start_ref     = Scripture.verses.ref     (USFM, e.g. GEN.1.1)
-    commentaries.start_verse_id / proof_texts.start_verse_id = Scripture.verses.verse_id
 
 ## Deferred until a verified PD / CC0 / MIT / CC BY 4.0 dump is pinned
 
-Matthew Poole, English Annotations (printed 1683–1685, public domain as a
-historical work). The BibleSupport e-Sword module used in an earlier draft
-has no verified electronic-text grant (site EULA). Not ingested in v1.1.
+Matthew Poole, English Annotations — BibleSupport e-Sword EULA. Not ingested.
 
-Geneva 1599 marginal notes (historical notes are public domain in principle).
-CrossWire module `Geneva` has Distribution License = null and a modernised
-uncredited spelling. Not ingested in v1.1.
+Geneva 1599 marginal notes — CrossWire Geneva Distribution License is null.
 
-## Not included (later queue)
-
-Calvin's Institutes, Spurgeon, John Owen, Jonathan Edwards, Augustine, Luther.
+CrossWire Institutes, SME, JOMortSin, JOCommGod, JEAffections, JESermons,
+Concord — `.conf` TextSource=CCEL. Not ingested.

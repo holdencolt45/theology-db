@@ -1,13 +1,14 @@
-# theology.db v1.1
+# theology.db v2
 
 A local, deterministic SQLite companion to Scripture.db. It stores historic
-creeds and confessions, proof-text citations, and verse-indexed commentaries
-as **human theological witnesses**, clearly attributed by author, work, date,
-tradition, and license. It does not contain Bible verse text.
+creeds and confessions, proof-text citations, verse-indexed commentaries, and
+classic treatises/sermons as **human theological witnesses**, clearly
+attributed by author, work, date, tradition, and license. It does not contain
+Bible verse text.
 
 Builder code is MIT License, Copyright (c) 2026 Holden Wilson. Every ingested
-upstream source is Public Domain or CC0 1.0. See `LICENSE`, `LICENSES.md`,
-and `NOTICE`.
+upstream source is Public Domain, CC0 1.0, or CC Public Domain Mark 1.0. See
+`LICENSE`, `LICENSES.md`, and `NOTICE`.
 
 ## Canonical join keys
 
@@ -79,14 +80,25 @@ never as an absolute local path.
    is a pinned build stamp, two builds from the same sources on the **same
    SQLite version** are byte-for-byte identical.
 
-## v1.1 corpus
+## v2 corpus
 
-Ingested:
+Preserves 100% of v1.1:
 
 - symbolics.dev CC0 creeds, confessions, and catechisms (11 documents)
 - HelloAO John Gill (CC Public Domain Mark 1.0)
 - CrossWire MHC — Matthew Henry (Public Domain)
 - CrossWire CalvinCommentaries — John Calvin (Public Domain)
+
+Adds (strict PD / CC0 / Public Domain Mark only; no CCEL electronic editions):
+
+- John Calvin, *Institutes of the Christian Religion* (John Allen; Gutenberg 45001+64392)
+- C. H. Spurgeon, *Treasury of David* (CrossWire TDavid, TextSource=archive.spurgeon.org)
+- C. H. Spurgeon, *All of Grace* (IA 1895 EPUB)
+- C. H. Spurgeon, *Lectures to My Students* (IA 1877 OCR)
+- John Owen, *Mortification of Sin*, *Of Temptation*, *Death of Death*, *Communion with God*
+- Jonathan Edwards, *Religious Affections*, *Freedom of the Will*, *Selected Sermons* (includes *Sinners*)
+- Augustine, *Confessions* (Pusey), *City of God* (Dods), *On Christian Doctrine* and *Enchiridion* (Dods 1892)
+- Martin Luther, *95 Theses*, *Small Catechism*, *Large Catechism* (Bente/Dau 1921), *Bondage of the Will* (Cole 1823)
 
 CrossWire CalvinCommentaries is **chapter-only** for Psalms, Zechariah,
 Malachi, 1 Timothy, 2 Timothy, and Titus. Those holes are logged in
@@ -97,6 +109,9 @@ Deferred until a direct Public Domain / CC0 / MIT / CC BY 4.0 dump is pinned:
 - Matthew Poole, *English Annotations*
 - Geneva 1599 marginal notes
 
+Skipped CrossWire Institutes, SME, Owen/Edwards genbooks, and Concord because
+their `.conf` files set `TextSource=CCEL`.
+
 ## Query
 
     sqlite3 theology.db "SELECT name, description FROM catalog"
@@ -104,6 +119,10 @@ Deferred until a direct Public Domain / CC0 / MIT / CC BY 4.0 dump is pinned:
     sqlite3 theology.db "SELECT author, work, tradition, license, unit_kind, text FROM v_commentary WHERE start_ref = 'JHN.1.1' AND work_id = 'gill-exposition' AND unit_kind = 'verse'"
 
     sqlite3 theology.db "SELECT document, unit_number, question, answer FROM v_confession_section WHERE document_id = 'wsc' AND unit_number = 1"
+
+    sqlite3 theology.db "SELECT author, work, locator, substr(text,1,240) FROM v_treatise_section WHERE work_id = 'calvin-institutes' LIMIT 5"
+
+    sqlite3 theology.db "SELECT snippet(treatise_fts, 3, '[', ']', '...', 12) FROM treatise_fts WHERE treatise_fts MATCH 'justification' LIMIT 5"
 
     sqlite3 theology.db "SELECT snippet(commentary_fts, 3, '[', ']', '...', 12) FROM commentary_fts WHERE commentary_fts MATCH 'propitiation' LIMIT 5"
 

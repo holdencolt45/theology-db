@@ -13,10 +13,11 @@ from pathlib import Path
 from theology_db.canon import CANON_CODES, USFM_NAME
 from theology_db.fetch import ensure_sources
 from theology_db.manifest import SYMBOLICS_DOCS
-from theology_db.metadata import AUTHORS, DOC_TO_WORK, WORKS
+from theology_db.metadata import AUTHORS, DOC_TO_WORK, TREATISE_JOBS, WORKS
 from theology_db.parse_commentaries import parse_gill
 from theology_db.parse_sword import parse_sword_zip
 from theology_db.parse_symbolics import parse_symbolics_document
+from theology_db.parse_treatises import parse_treatise_files
 from theology_db.refs import VerseIndex, resolve_osis
 from theology_db.schema import CATALOG_ROWS, SCHEMA_SQL
 from theology_db.textutil import clean_text, sha256_file, sha256_stream
@@ -99,7 +100,8 @@ def build_database(
         _insert_authors_works(con)
         unit_count, proof_count = _ingest_symbolics(con, root, index, warnings)
         commentary_counts = _ingest_commentaries(con, root, index, warnings, lean)
-        _insert_ingest_runs(con, root, run_at, unit_count, proof_count, commentary_counts)
+        treatise_counts = _ingest_treatises(con, root, index, warnings, lean)
+        _insert_ingest_runs(con, root, run_at, unit_count, proof_count, commentary_counts, treatise_counts)
         _write_checksums(con)
         _write_warnings(con, warnings)
         _write_catalog(con)
@@ -289,10 +291,12 @@ def _ingest_commentaries(
     gill_path = root / "sources" / "helloao" / "john-gill.complete.json"
     mhc_path = root / "sources" / "crosswire" / "MHC.zip"
     calvin_path = root / "sources" / "crosswire" / "CalvinCommentaries.zip"
+    tdavid_path = root / "sources" / "crosswire" / "TDavid.zip"
     jobs = [
         ("gill-exposition", "gill", lambda: parse_gill(gill_path, index, lean)),
         ("henry-commentary", "henry", lambda: parse_sword_zip(mhc_path, "henry", index, lean)),
         ("calvin-commentaries", "calvin", lambda: parse_sword_zip(calvin_path, "calvin", index, lean)),
+        ("spurgeon-treasury-of-david", "tdavid", lambda: parse_sword_zip(tdavid_path, "tdavid", index, lean)),
     ]
     comment_id = 0
     counts: dict[str, int] = {}
@@ -304,12 +308,23 @@ def _ingest_commentaries(
         ),
         "gill": "Gill is verse-keyed; some verses share a comment or lack a distinct entry.",
         "henry": "Henry often comments verse ranges rather than every verse as a separate row.",
+        "tdavid": "Treasury of David is a Psalms commentary; other canonical books are out of scope.",
     }
     for work_id, corpus, loader in jobs:
         rows, warns, books_seen = loader()
         for w in warns:
             warnings.add(w["check_name"], w["severity"], w["corpus"], w["ref"], w["detail"])
         missing = [b for b in CANON_CODES if b not in books_seen]
+        if corpus == "tdavid":
+            missing = []
+            if "PSA" not in books_seen:
+                warnings.add(
+                    "coverage_gap",
+                    "warning",
+                    corpus,
+                    "PSA",
+                    "Treasury of David has no ingested Psalms rows.",
+                )
         for book in missing:
             warnings.add(
                 "coverage_gap",
@@ -318,7 +333,15 @@ def _ingest_commentaries(
                 book,
                 f"{corpus} has no ingested rows for {USFM_NAME[book]} ({book}). {expected_gaps[corpus]}",
             )
-        if not missing:
+        if corpus == "tdavid":
+            warnings.add(
+                "coverage",
+                "info",
+                corpus,
+                "PSA",
+                "Treasury of David covers Psalms only.",
+            )
+        elif not missing:
             warnings.add(
                 "coverage",
                 "info",
@@ -372,13 +395,121 @@ def _ingest_commentaries(
     return counts
 
 
-def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_count: int, commentary_counts: dict) -> None:
+def _ingest_treatises(
+    con: sqlite3.Connection,
+    root: Path,
+    index: VerseIndex,
+    warnings: Warnings,
+    lean: bool,
+) -> dict[str, int]:
+    section_id = 0
+    ref_id = 0
+    counts: dict[str, int] = {}
+    for work_id, mode, rel_paths in TREATISE_JOBS:
+        paths = [root / "sources" / rel for rel in rel_paths]
+        rows, warns = parse_treatise_files(paths, mode, index, lean)
+        for w in warns:
+            warnings.add(w["check_name"], w["severity"], w["corpus"], w["ref"], w["detail"])
+        loaded = 0
+        for row in rows:
+            text = clean_text(row["text"])
+            if not text:
+                warnings.add(
+                    "empty_source_row",
+                    "info",
+                    work_id,
+                    row.get("locator"),
+                    "Omitted empty treatise section",
+                )
+                continue
+            section_id += 1
+            loaded += 1
+            con.execute(
+                """INSERT INTO treatise_sections(
+                    section_id, work_id, unit_kind, book_number, chapter_number, section_number,
+                    heading, locator, text, sort_order
+                ) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    section_id,
+                    work_id,
+                    row["unit_kind"],
+                    row["book_number"],
+                    row["chapter_number"],
+                    row["section_number"],
+                    row["heading"],
+                    row["locator"],
+                    text,
+                    row["sort_order"],
+                ),
+            )
+            seen_printed: set[str] = set()
+            for printed, resolved in row.get("refs") or []:
+                if not printed or printed in seen_printed:
+                    continue
+                seen_printed.add(printed)
+                ref_id += 1
+                con.execute(
+                    """INSERT INTO treatise_refs(
+                        ref_id, section_id, citation_printed, start_ref, end_ref,
+                        start_verse_id, end_verse_id, resolved
+                    ) VALUES (?,?,?,?,?,?,?,?)""",
+                    (
+                        ref_id,
+                        section_id,
+                        printed,
+                        resolved.start_ref,
+                        resolved.end_ref,
+                        resolved.start_verse_id,
+                        resolved.end_verse_id,
+                        1 if resolved.resolved else 0,
+                    ),
+                )
+        counts[work_id] = loaded
+        warnings.add(
+            "row_count",
+            "info",
+            work_id,
+            None,
+            f"{work_id} loaded {loaded} treatise sections.",
+        )
+        if loaded < 1:
+            warnings.add(
+                "empty_document",
+                "error",
+                work_id,
+                None,
+                f"No treatise sections parsed for {work_id}",
+            )
+    return counts
+
+
+def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_count: int, commentary_counts: dict, treatise_counts: dict | None = None) -> None:
     from theology_db.manifest import all_sources
 
     rows_loaded_map = {
         "helloao-john-gill": commentary_counts.get("gill-exposition", 0),
         "crosswire-mhc": commentary_counts.get("henry-commentary", 0),
         "crosswire-calvincommentaries": commentary_counts.get("calvin-commentaries", 0),
+        "crosswire-tdavid": commentary_counts.get("spurgeon-treasury-of-david", 0),
+        "gutenberg-45001": treatise_counts.get("calvin-institutes", 0) if treatise_counts else 0,
+        "gutenberg-64392": treatise_counts.get("calvin-institutes", 0) if treatise_counts else 0,
+        "gutenberg-3296": treatise_counts.get("augustine-confessions", 0) if treatise_counts else 0,
+        "gutenberg-274": treatise_counts.get("luther-95-theses", 0) if treatise_counts else 0,
+        "gutenberg-1722": treatise_counts.get("luther-large-catechism", 0) if treatise_counts else 0,
+        "gutenberg-1670": treatise_counts.get("luther-small-catechism", 0) if treatise_counts else 0,
+        "gutenberg-34632": treatise_counts.get("edwards-selected-sermons", 0) if treatise_counts else 0,
+        "gutenberg-45304": treatise_counts.get("augustine-city-of-god", 0) if treatise_counts else 0,
+        "gutenberg-45305": treatise_counts.get("augustine-city-of-god", 0) if treatise_counts else 0,
+        "ia-all-of-grace": treatise_counts.get("spurgeon-all-of-grace", 0) if treatise_counts else 0,
+        "ia-lectures-students": treatise_counts.get("spurgeon-lectures", 0) if treatise_counts else 0,
+        "ia-owen-mortification": treatise_counts.get("owen-mortification", 0) if treatise_counts else 0,
+        "ia-owen-temptation": treatise_counts.get("owen-temptation", 0) if treatise_counts else 0,
+        "ia-owen-death-of-death": treatise_counts.get("owen-death-of-death", 0) if treatise_counts else 0,
+        "ia-owen-communion": treatise_counts.get("owen-communion", 0) if treatise_counts else 0,
+        "ia-edwards-affections": treatise_counts.get("edwards-religious-affections", 0) if treatise_counts else 0,
+        "ia-edwards-freedom-will": treatise_counts.get("edwards-freedom-of-will", 0) if treatise_counts else 0,
+        "ia-augustine-doctrine": treatise_counts.get("augustine-christian-doctrine", 0) if treatise_counts else 0,
+        "ia-luther-bondage": treatise_counts.get("luther-bondage-of-will", 0) if treatise_counts else 0,
     }
     run_id = 0
     for src in all_sources():
@@ -389,6 +520,8 @@ def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_cou
             loaded = con.execute(
                 "SELECT COUNT(*) FROM document_units WHERE document_id = ?", (doc_id,)
             ).fetchone()[0]
+        if loaded is None and src.domain == "treatise" and treatise_counts:
+            loaded = 0
         con.execute(
             """INSERT INTO ingest_runs(
                 id, source, source_path, pinned_url, license, commit_sha, source_sha256,
@@ -415,20 +548,33 @@ def _insert_ingest_runs(con, root: Path, run_at: str, unit_count: int, proof_cou
 def _write_checksums(con: sqlite3.Connection) -> None:
     works = [r[0] for r in con.execute("SELECT work_id FROM works ORDER BY work_id")]
     for work_id in works:
-        doc = con.execute("SELECT document_id FROM documents WHERE work_id = ?", (work_id,)).fetchone()
+        n_comments = con.execute(
+            "SELECT COUNT(*) FROM commentaries WHERE work_id = ?", (work_id,)
+        ).fetchone()[0]
+        n_treat = con.execute(
+            "SELECT COUNT(*) FROM treatise_sections WHERE work_id = ?", (work_id,)
+        ).fetchone()[0]
         lines: list[str] = []
-        if doc:
-            for row in con.execute(
-                "SELECT unit_kind, chapter_number, unit_number, text FROM document_units WHERE document_id = ? ORDER BY sort_order, unit_id",
-                (doc[0],),
-            ):
-                lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
-        else:
+        if n_comments:
             for row in con.execute(
                 "SELECT range_label, start_ref, end_ref, text FROM commentaries WHERE work_id = ? ORDER BY sort_order, comment_id",
                 (work_id,),
             ):
                 lines.append(f"{row[0] or ''}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
+        elif n_treat:
+            for row in con.execute(
+                "SELECT unit_kind, locator, heading, text FROM treatise_sections WHERE work_id = ? ORDER BY sort_order, section_id",
+                (work_id,),
+            ):
+                lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
+        else:
+            doc = con.execute("SELECT document_id FROM documents WHERE work_id = ?", (work_id,)).fetchone()
+            if doc:
+                for row in con.execute(
+                    "SELECT unit_kind, chapter_number, unit_number, text FROM document_units WHERE document_id = ? ORDER BY sort_order, unit_id",
+                    (doc[0],),
+                ):
+                    lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
         digest = sha256_stream(lines)
         con.execute(
             "INSERT INTO content_checksums(work_id, scope, row_count, sha256) VALUES (?,?,?,?)",
@@ -474,6 +620,10 @@ def _write_fts(con: sqlite3.Connection) -> None:
     con.execute(
         """INSERT INTO commentary_fts(work_id, start_ref, end_ref, text)
            SELECT work_id, start_ref, end_ref, text FROM commentaries ORDER BY comment_id"""
+    )
+    con.execute(
+        """INSERT INTO treatise_fts(work_id, locator, heading, text)
+           SELECT work_id, locator, heading, text FROM treatise_sections ORDER BY section_id"""
     )
 
 

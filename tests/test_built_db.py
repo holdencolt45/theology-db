@@ -32,8 +32,27 @@ class BuiltDatabaseTests(unittest.TestCase):
                     "gill-exposition",
                     "henry-commentary",
                     "calvin-commentaries",
+                    "spurgeon-treasury-of-david",
                 },
             )
+            treatises = {r[0] for r in con.execute("SELECT DISTINCT work_id FROM treatise_sections")}
+            self.assertIn("calvin-institutes", treatises)
+            self.assertIn("owen-mortification", treatises)
+            self.assertIn("luther-95-theses", treatises)
+            n_fts = con.execute("SELECT COUNT(*) FROM treatise_fts").fetchone()[0]
+            n_sec = con.execute("SELECT COUNT(*) FROM treatise_sections").fetchone()[0]
+            self.assertEqual(n_fts, n_sec)
+            n_empty = con.execute(
+                "SELECT COUNT(*) FROM treatise_sections WHERE text = '' OR text IS NULL"
+            ).fetchone()[0]
+            self.assertEqual(n_empty, 0)
+            licenses = {r[0] for r in con.execute("SELECT DISTINCT license FROM works")}
+            for lic in licenses:
+                low = lic.lower()
+                self.assertNotIn("ccel", low)
+                self.assertNotIn("by-sa", low)
+                self.assertNotIn("non-commercial", low)
+                self.assertNotIn("gpl", low)
         finally:
             con.close()
 

@@ -16,6 +16,8 @@ TEXT_COLUMNS = {
     "document_units": ["document_id", "unit_kind", "heading", "question", "answer", "text"],
     "proof_texts": ["citation_printed", "osis", "start_ref", "end_ref"],
     "commentaries": ["work_id", "unit_kind", "range_label", "start_ref", "end_ref", "heading", "text"],
+    "treatise_sections": ["work_id", "unit_kind", "heading", "locator", "text"],
+    "treatise_refs": ["citation_printed", "start_ref", "end_ref"],
     "topics": ["topic_id", "name", "source_document_id", "notes"],
     "topic_aliases": ["alias", "topic_id"],
     "catalog": ["name", "kind", "domain", "description", "example_sql", "gotchas"],
@@ -42,6 +44,27 @@ EXPECTED_WORKS = {
     "gill-exposition",
     "henry-commentary",
     "calvin-commentaries",
+    "spurgeon-treasury-of-david",
+}
+
+EXPECTED_TREATISES = {
+    "calvin-institutes",
+    "spurgeon-all-of-grace",
+    "spurgeon-lectures",
+    "owen-mortification",
+    "owen-temptation",
+    "owen-death-of-death",
+    "owen-communion",
+    "edwards-religious-affections",
+    "edwards-freedom-of-will",
+    "edwards-selected-sermons",
+    "augustine-confessions",
+    "augustine-city-of-god",
+    "augustine-christian-doctrine",
+    "luther-95-theses",
+    "luther-small-catechism",
+    "luther-large-catechism",
+    "luther-bondage-of-will",
 }
 
 
@@ -109,6 +132,18 @@ def _check_required(con: sqlite3.Connection) -> None:
         n = con.execute("SELECT COUNT(*) FROM commentaries WHERE work_id = ?", (work_id,)).fetchone()[0]
         if n < 1:
             raise VerifyError(f"{work_id} has no commentary rows")
+    treatises = {r[0] for r in con.execute("SELECT DISTINCT work_id FROM treatise_sections")}
+    missing_t = EXPECTED_TREATISES - treatises
+    if missing_t:
+        raise VerifyError(f"missing treatise works: {sorted(missing_t)}")
+    for work_id in EXPECTED_TREATISES:
+        n = con.execute("SELECT COUNT(*) FROM treatise_sections WHERE work_id = ?", (work_id,)).fetchone()[0]
+        if n < 1:
+            raise VerifyError(f"{work_id} has no treatise sections")
+    n_tfts = con.execute("SELECT COUNT(*) FROM treatise_fts").fetchone()[0]
+    n_t = con.execute("SELECT COUNT(*) FROM treatise_sections").fetchone()[0]
+    if n_tfts != n_t:
+        raise VerifyError(f"treatise_fts {n_tfts} != treatise_sections {n_t}")
     n_units = con.execute("SELECT COUNT(*) FROM document_units").fetchone()[0]
     if n_units < 100:
         raise VerifyError(f"too few document units: {n_units}")
@@ -134,20 +169,33 @@ def _check_checksums(con: sqlite3.Connection) -> None:
         for r in con.execute("SELECT work_id, scope, row_count, sha256 FROM content_checksums")
     }
     for work_id in works:
-        doc = con.execute("SELECT document_id FROM documents WHERE work_id = ?", (work_id,)).fetchone()
+        n_comments = con.execute(
+            "SELECT COUNT(*) FROM commentaries WHERE work_id = ?", (work_id,)
+        ).fetchone()[0]
+        n_treat = con.execute(
+            "SELECT COUNT(*) FROM treatise_sections WHERE work_id = ?", (work_id,)
+        ).fetchone()[0]
         lines: list[str] = []
-        if doc:
-            for row in con.execute(
-                "SELECT unit_kind, chapter_number, unit_number, text FROM document_units WHERE document_id = ? ORDER BY sort_order, unit_id",
-                (doc[0],),
-            ):
-                lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
-        else:
+        if n_comments:
             for row in con.execute(
                 "SELECT range_label, start_ref, end_ref, text FROM commentaries WHERE work_id = ? ORDER BY sort_order, comment_id",
                 (work_id,),
             ):
                 lines.append(f"{row[0] or ''}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
+        elif n_treat:
+            for row in con.execute(
+                "SELECT unit_kind, locator, heading, text FROM treatise_sections WHERE work_id = ? ORDER BY sort_order, section_id",
+                (work_id,),
+            ):
+                lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
+        else:
+            doc = con.execute("SELECT document_id FROM documents WHERE work_id = ?", (work_id,)).fetchone()
+            if doc:
+                for row in con.execute(
+                    "SELECT unit_kind, chapter_number, unit_number, text FROM document_units WHERE document_id = ? ORDER BY sort_order, unit_id",
+                    (doc[0],),
+                ):
+                    lines.append(f"{row[0]}\t{row[1] or ''}\t{row[2] or ''}\t{row[3]}\n")
         digest = sha256_stream(lines)
         rec = stored.get(work_id)
         if rec is None:
@@ -158,7 +206,7 @@ def _check_checksums(con: sqlite3.Connection) -> None:
 
 def _check_ingest(con: sqlite3.Connection) -> None:
     n = con.execute("SELECT COUNT(*) FROM ingest_runs").fetchone()[0]
-    if n < 14:
+    if n < 30:
         raise VerifyError(f"ingest_runs too small: {n}")
     for row in con.execute("SELECT source_path, pinned_url, run_at FROM ingest_runs"):
         path = row["source_path"] or ""
@@ -212,6 +260,23 @@ def _check_scripture(con: sqlite3.Connection, scripture_db: Path) -> None:
         ).fetchone()[0]
         if unresolved_comments:
             raise VerifyError(f"{unresolved_comments} commentary rows fail Scripture join")
+        unresolved_treatise = con.execute(
+            """
+            SELECT COUNT(*) FROM treatise_refs r
+            WHERE r.resolved = 1 AND (
+                r.start_verse_id IS NULL
+                OR NOT EXISTS (SELECT 1 FROM Scripture.verses v WHERE v.verse_id = r.start_verse_id)
+                OR (r.end_verse_id IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM Scripture.verses v WHERE v.verse_id = r.end_verse_id
+                ))
+                OR (r.start_ref IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM Scripture.verses v WHERE v.ref = r.start_ref
+                ))
+            )
+            """
+        ).fetchone()[0]
+        if unresolved_treatise:
+            raise VerifyError(f"{unresolved_treatise} resolved treatise refs fail Scripture join")
         # ATTACH join smoke test
         row = con.execute(
             """

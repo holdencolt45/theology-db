@@ -13,7 +13,12 @@ AUTHORS: list[tuple] = [
     ("synod-of-dort", "Synod of Dort", None, None, "Reformation", "reformed", None),
     ("john-gill", "John Gill", 1697, 1771, "18th century", "particular baptist", None),
     ("matthew-henry", "Matthew Henry", 1662, 1714, "17th-18th century", "presbyterian", None),
-    ("john-calvin", "John Calvin", 1509, 1564, "Reformation", "reformed", "English: Calvin Translation Society via CrossWire CalvinCommentaries."),
+    ("john-calvin", "John Calvin", 1509, 1564, "Reformation", "reformed", "English: Calvin Translation Society via CrossWire CalvinCommentaries; Institutes: John Allen translation."),
+    ("charles-spurgeon", "Charles Haddon Spurgeon", 1834, 1892, "19th century", "particular baptist", None),
+    ("john-owen", "John Owen", 1616, 1683, "Puritan", "reformed/puritan", None),
+    ("jonathan-edwards", "Jonathan Edwards", 1703, 1758, "18th century", "reformed/new england", None),
+    ("augustine", "Augustine of Hippo", 354, 430, "early church", "catholic/ecumenical", "English translations: Pusey (Confessions), Dods (City of God; On Christian Doctrine / Enchiridion)."),
+    ("martin-luther", "Martin Luther", 1483, 1546, "Reformation", "lutheran", None),
 ]
 
 WORKS: list[tuple] = [
@@ -31,6 +36,44 @@ WORKS: list[tuple] = [
     ("gill-exposition", "john-gill", "John Gill's Exposition of the Bible", 1746, "particular baptist", "Public Domain", "HelloAO john-gill complete.json (CC Public Domain Mark 1.0)", "commentary", "en"),
     ("henry-commentary", "matthew-henry", "Matthew Henry's Commentary on the Whole Bible", 1710, "presbyterian", "Public Domain", "CrossWire SWORD MHC.zip", "commentary", "en"),
     ("calvin-commentaries", "john-calvin", "John Calvin's Commentaries", 1550, "reformed", "Public Domain", "CrossWire SWORD CalvinCommentaries.zip", "commentary", "en"),
+    ("calvin-institutes", "john-calvin", "Institutes of the Christian Religion", 1559, "reformed", "Public Domain", "Project Gutenberg 45001+64392, John Allen translation", "treatise", "en"),
+    ("spurgeon-treasury-of-david", "charles-spurgeon", "The Treasury of David", 1885, "particular baptist", "Public Domain", "CrossWire SWORD TDavid.zip (archive.spurgeon.org)", "commentary", "en"),
+    ("spurgeon-all-of-grace", "charles-spurgeon", "All of Grace", 1886, "particular baptist", "Public Domain", "Internet Archive allofgraceearnes00spur_0 (1895)", "treatise", "en"),
+    ("spurgeon-lectures", "charles-spurgeon", "Lectures to My Students", 1875, "particular baptist", "Public Domain", "Internet Archive lecturestomystu00spurgoog (1877)", "treatise", "en"),
+    ("owen-mortification", "john-owen", "Of the Mortification of Sin in Believers", 1656, "reformed/puritan", "Public Domain", "Internet Archive owen-mortification-1668-clean (CC Public Domain Mark 1.0)", "treatise", "en"),
+    ("owen-temptation", "john-owen", "Of Temptation", 1658, "reformed/puritan", "Public Domain", "Internet Archive owen-of-temptation-1658-tcp-readable-a4 (CC Public Domain Mark 1.0)", "treatise", "en"),
+    ("owen-death-of-death", "john-owen", "The Death of Death in the Death of Christ", 1648, "reformed/puritan", "Public Domain", "Internet Archive deathofdeathinde00owen_2 (1827)", "treatise", "en"),
+    ("owen-communion", "john-owen", "Of Communion with God the Father, Son, and Holy Ghost", 1657, "reformed/puritan", "Public Domain", "Internet Archive communionwithgo00owengoog (1763)", "treatise", "en"),
+    ("edwards-religious-affections", "jonathan-edwards", "A Treatise Concerning Religious Affections", 1746, "reformed/new england", "Public Domain", "Internet Archive treatiseonreligi00edwarich (1821)", "treatise", "en"),
+    ("edwards-freedom-of-will", "jonathan-edwards", "A Careful and Strict Enquiry into the Modern Prevailing Notions of that Freedom of Will", 1754, "reformed/new england", "Public Domain", "Internet Archive inquiryintomoder00edwarich (1840)", "treatise", "en"),
+    ("edwards-selected-sermons", "jonathan-edwards", "Selected Sermons of Jonathan Edwards", 1741, "reformed/new england", "Public Domain", "Project Gutenberg 34632 (includes Sinners in the Hands of an Angry God)", "sermon", "en"),
+    ("augustine-confessions", "augustine", "The Confessions", 400, "catholic/ecumenical", "Public Domain", "Project Gutenberg 3296, E. B. Pusey translation", "treatise", "en"),
+    ("augustine-city-of-god", "augustine", "The City of God", 426, "catholic/ecumenical", "Public Domain", "Project Gutenberg 45304+45305, Marcus Dods edition", "treatise", "en"),
+    ("augustine-christian-doctrine", "augustine", "On Christian Doctrine and the Enchiridion", 397, "catholic/ecumenical", "Public Domain", "Internet Archive onchristiandoctr00dods (1892 Dods)", "treatise", "en"),
+    ("luther-95-theses", "martin-luther", "Disputation on the Power and Efficacy of Indulgences (95 Theses)", 1517, "lutheran", "Public Domain", "Project Gutenberg 274", "treatise", "en"),
+    ("luther-small-catechism", "martin-luther", "The Small Catechism", 1529, "lutheran", "Public Domain", "Project Gutenberg 1670, Robert E. Smith translation", "catechism", "en"),
+    ("luther-large-catechism", "martin-luther", "The Large Catechism", 1529, "lutheran", "Public Domain", "Project Gutenberg 1722, Bente and Dau (Triglot 1921)", "catechism", "en"),
+    ("luther-bondage-of-will", "martin-luther", "The Bondage of the Will", 1525, "lutheran", "Public Domain", "Internet Archive martinlutheronbo00luth (Henry Cole, 1823)", "treatise", "en"),
+]
+
+TREATISE_JOBS: list[tuple[str, str, tuple[str, ...]]] = [
+    ("calvin-institutes", "chapter", ("gutenberg/pg45001.txt", "gutenberg/pg64392.txt")),
+    ("spurgeon-all-of-grace", "chapter", ("ia/allofgraceearnes00spur_0.epub",)),
+    ("spurgeon-lectures", "lecture", ("ia/lecturestomystu00spurgoog_djvu.txt",)),
+    ("owen-mortification", "chapter", ("ia/owen-mortification-1668-clean_djvu.txt",)),
+    ("owen-temptation", "chapter", ("ia/owen-of-temptation-1658-tcp-readable-a4_djvu.txt",)),
+    ("owen-death-of-death", "chapter", ("ia/deathofdeathinde00owen_2_djvu.txt",)),
+    ("owen-communion", "chapter", ("ia/communionwithgo00owengoog_djvu.txt",)),
+    ("edwards-religious-affections", "chapter", ("ia/treatiseonreligi00edwarich_djvu.txt",)),
+    ("edwards-freedom-of-will", "chapter", ("ia/inquiryintomoder00edwarich.epub",)),
+    ("edwards-selected-sermons", "sermon", ("gutenberg/pg34632.txt",)),
+    ("augustine-confessions", "book", ("gutenberg/pg3296.txt",)),
+    ("augustine-city-of-god", "book", ("gutenberg/pg45304.txt", "gutenberg/pg45305.txt")),
+    ("augustine-christian-doctrine", "chapter", ("ia/onchristiandoctr00dods.epub",)),
+    ("luther-95-theses", "theses", ("gutenberg/pg274.txt",)),
+    ("luther-small-catechism", "section", ("gutenberg/pg1670.txt",)),
+    ("luther-large-catechism", "section", ("gutenberg/pg1722.txt",)),
+    ("luther-bondage-of-will", "chapter", ("ia/martinlutheronbo00luth.epub",)),
 ]
 
 DOC_TO_WORK = {

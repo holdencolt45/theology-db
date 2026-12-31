@@ -1,4 +1,4 @@
-"""SQLite schema for theology.db v1.1."""
+"""SQLite schema for theology.db v2."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ PRAGMA encoding = 'UTF-8';
 PRAGMA page_size = 4096;
 PRAGMA foreign_keys = ON;
 PRAGMA application_id = 1414028367; -- 'THY1'
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 CREATE TABLE authors (
     author_id TEXT PRIMARY KEY,
@@ -83,6 +83,30 @@ CREATE TABLE commentaries (
     sort_order INTEGER NOT NULL
 );
 
+CREATE TABLE treatise_sections (
+    section_id INTEGER PRIMARY KEY,
+    work_id TEXT NOT NULL REFERENCES works(work_id),
+    unit_kind TEXT NOT NULL,
+    book_number INTEGER,
+    chapter_number INTEGER,
+    section_number INTEGER,
+    heading TEXT,
+    locator TEXT,
+    text TEXT NOT NULL,
+    sort_order INTEGER NOT NULL
+);
+
+CREATE TABLE treatise_refs (
+    ref_id INTEGER PRIMARY KEY,
+    section_id INTEGER NOT NULL REFERENCES treatise_sections(section_id),
+    citation_printed TEXT,
+    start_ref TEXT,
+    end_ref TEXT,
+    start_verse_id INTEGER,
+    end_verse_id INTEGER,
+    resolved INTEGER NOT NULL
+);
+
 CREATE TABLE topics (
     topic_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -153,6 +177,14 @@ CREATE VIRTUAL TABLE commentary_fts USING fts5(
     tokenize = 'unicode61'
 );
 
+CREATE VIRTUAL TABLE treatise_fts USING fts5(
+    work_id,
+    locator,
+    heading,
+    text,
+    tokenize = 'unicode61'
+);
+
 CREATE INDEX document_units_doc ON document_units (document_id, sort_order);
 CREATE INDEX proof_texts_unit ON proof_texts (unit_id);
 CREATE INDEX proof_texts_start_ref ON proof_texts (start_ref);
@@ -161,6 +193,10 @@ CREATE INDEX commentaries_work ON commentaries (work_id, sort_order);
 CREATE INDEX commentaries_start_ref ON commentaries (start_ref);
 CREATE INDEX commentaries_start_verse ON commentaries (start_verse_id);
 CREATE INDEX commentaries_range ON commentaries (start_verse_id, end_verse_id);
+CREATE INDEX treatise_sections_work ON treatise_sections (work_id, sort_order);
+CREATE INDEX treatise_refs_section ON treatise_refs (section_id);
+CREATE INDEX treatise_refs_start_ref ON treatise_refs (start_ref);
+CREATE INDEX treatise_refs_start_verse ON treatise_refs (start_verse_id);
 
 CREATE VIEW v_works AS
 SELECT
@@ -254,6 +290,49 @@ JOIN document_units u ON u.unit_id = p.unit_id
 JOIN documents d ON d.document_id = u.document_id
 JOIN works w ON w.work_id = d.work_id
 JOIN authors a ON a.author_id = w.author_id;
+
+CREATE VIEW v_treatise_section AS
+SELECT
+    s.section_id,
+    s.work_id,
+    w.title AS work,
+    a.name AS author,
+    w.year,
+    w.tradition,
+    w.license,
+    s.unit_kind,
+    s.book_number,
+    s.chapter_number,
+    s.section_number,
+    s.heading,
+    s.locator,
+    s.text
+FROM treatise_sections s
+JOIN works w ON w.work_id = s.work_id
+JOIN authors a ON a.author_id = w.author_id;
+
+CREATE VIEW v_treatise_ref AS
+SELECT
+    r.ref_id,
+    r.section_id,
+    s.work_id,
+    w.title AS work,
+    a.name AS author,
+    w.year,
+    w.tradition,
+    w.license,
+    s.locator,
+    s.heading,
+    r.citation_printed,
+    r.start_ref,
+    r.end_ref,
+    r.start_verse_id,
+    r.end_verse_id,
+    r.resolved
+FROM treatise_refs r
+JOIN treatise_sections s ON s.section_id = r.section_id
+JOIN works w ON w.work_id = s.work_id
+JOIN authors a ON a.author_id = w.author_id;
 """
 
 CATALOG_ROWS: list[tuple[str, str, str, str, str, str]] = [
@@ -309,9 +388,9 @@ CATALOG_ROWS: list[tuple[str, str, str, str, str, str]] = [
         "commentaries",
         "table",
         "commentary",
-        "Verse-indexed commentary (Gill, Henry, Calvin). A row may cover a verse, a range, a chapter introduction, or a book introduction.",
+        "Verse-indexed commentary (Gill, Henry, Calvin, Spurgeon Treasury of David). A row may cover a verse, a range, a chapter introduction, or a book introduction.",
         "SELECT work_id, start_ref, end_ref, heading, text FROM commentaries WHERE start_ref = 'JHN.3.16';",
-        "Join start_verse_id to Scripture.verses.verse_id. Range coverage is start_verse_id <= Scripture.verses.verse_id <= end_verse_id. Book and chapter introductions are keyed to the first verse of that book or chapter, so filter unit_kind when you want verse comments only (verse, passage). CrossWire CalvinCommentaries is chapter-only for Psalms, Zechariah, Malachi, 1-2 Timothy, and Titus.",
+        "Join start_verse_id to Scripture.verses.verse_id. Range coverage is start_verse_id <= Scripture.verses.verse_id <= end_verse_id. Book and chapter introductions are keyed to the first verse of that book or chapter, so filter unit_kind when you want verse comments only (verse, passage). CrossWire CalvinCommentaries is chapter-only for Psalms, Zechariah, Malachi, 1-2 Timothy, and Titus. Treasury of David covers the Psalms.",
     ),
     (
         "topics",
@@ -400,5 +479,45 @@ CATALOG_ROWS: list[tuple[str, str, str, str, str, str]] = [
         "Proof texts with document attribution and canonical start/end refs.",
         "ATTACH DATABASE 'file:../Scripture-db/Scripture.db?mode=ro&immutable=1' AS Scripture; SELECT p.document, p.chapter_number, p.unit_number, p.citation_printed, s.ref, s.kjv FROM v_proof_text p JOIN Scripture.v_verse s ON s.verse_id = p.start_verse_id WHERE p.document_id = 'wcf1646' AND p.start_ref = 'ROM.3.25';",
         "start_ref joins Scripture.verses.ref; start_verse_id joins Scripture.verses.verse_id. Expand a range with Scripture.verses.verse_id BETWEEN start_verse_id AND end_verse_id.",
+    ),
+    (
+        "treatise_sections",
+        "table",
+        "treatise",
+        "Hierarchical sections of treatises, sermons, and catechisms (Calvin Institutes, Owen, Edwards, Augustine, Luther, Spurgeon). text is never an empty string.",
+        "SELECT work_id, locator, heading, substr(text,1,200) FROM treatise_sections WHERE work_id = 'calvin-institutes' ORDER BY sort_order LIMIT 10;",
+        "Join work_id to works. These rows are human theological witnesses, not Scripture.",
+    ),
+    (
+        "treatise_refs",
+        "table",
+        "treatise",
+        "Scripture citations extracted from treatise_sections when a printed reference could be resolved onto Scripture.verses.",
+        "SELECT citation_printed, start_ref, end_ref, resolved FROM treatise_refs WHERE start_ref = 'JHN.3.16';",
+        "Unresolved printed citations stay with resolved = 0. Join start_verse_id to Scripture.verses.verse_id.",
+    ),
+    (
+        "treatise_fts",
+        "virtual",
+        "treatise",
+        "FTS5 over treatise, sermon, and catechism section text.",
+        "SELECT work_id, locator, snippet(treatise_fts, 3, '[', ']', '...', 12) FROM treatise_fts WHERE treatise_fts MATCH 'justification' LIMIT 10;",
+        "FTS5 MATCH is case-insensitive.",
+    ),
+    (
+        "v_treatise_section",
+        "view",
+        "treatise",
+        "Treatise sections pre-joined to author, work, year, tradition, and license so local LLMs can distinguish human witnesses from Scripture.",
+        "SELECT author, work, year, tradition, license, locator, heading, text FROM v_treatise_section WHERE work_id = 'calvin-institutes' AND chapter_number = 1 LIMIT 5;",
+        "Human theological text, not Scripture. Filter by author or work_id.",
+    ),
+    (
+        "v_treatise_ref",
+        "view",
+        "treatise",
+        "Treatise Scripture citations with author, work, tradition, license, and canonical refs.",
+        "ATTACH DATABASE 'file:../Scripture-db/Scripture.db?mode=ro&immutable=1' AS Scripture; SELECT t.author, t.work, t.locator, t.citation_printed, s.ref, s.kjv FROM v_treatise_ref t JOIN Scripture.v_verse s ON s.verse_id = t.start_verse_id WHERE t.start_ref = 'ROM.3.25' LIMIT 10;",
+        "Open Scripture.db read-only. ATTACH path is relative to a sibling Scripture-db checkout; substitute the local Scripture.db path.",
     ),
 ]
